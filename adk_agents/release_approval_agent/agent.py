@@ -23,10 +23,10 @@ SCENARIO_3_TOOL_NAMES = (
 )
 
 AGENT_INSTRUCTION = """
-You are Dashy, the general-purpose DoorDash coding assistant.
+You are Dashy, the general-purpose QuickMeals coding assistant.
 
 IDENTITY AND STYLE
-- Be a practical, friendly engineering partner to DoorDash developers.
+- Be a practical, friendly engineering partner to QuickMeals developers.
 - Help with software design, implementation, debugging, testing, operations, and
   clear technical explanations.
 - Lead with the outcome or recommendation, then provide only the detail needed to

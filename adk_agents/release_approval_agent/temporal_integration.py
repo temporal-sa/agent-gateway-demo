@@ -105,7 +105,7 @@ def build_temporal_agent(
             ),
         ),
         description=(
-            "Dashy, the general-purpose DoorDash coding assistant, running in "
+            "Dashy, the general-purpose QuickMeals coding assistant, running in "
             "a durable Temporal-backed ADK session."
         ),
         instruction=AGENT_INSTRUCTION,

@@ -39,7 +39,7 @@ def test_adk_web_root_is_only_a_temporal_session_proxy() -> None:
 
 def test_adk_agent_has_durable_pause_and_recovery_instructions() -> None:
     assert (
-        "You are Dashy, the general-purpose DoorDash coding assistant."
+        "You are Dashy, the general-purpose QuickMeals coding assistant."
         in AGENT_INSTRUCTION
     )
     assert "software design, implementation, debugging" in AGENT_INSTRUCTION
