@@ -429,7 +429,10 @@ containers exist for local development only. On the platform the operator
 provisions both namespaces, both service accounts, both API keys and both Nexus
 Endpoints, and injects `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`,
 `TEMPORAL_API_KEY` and `TEMPORAL_TLS` per component. `common/temporal_client.py`
-reads those four variables and works unchanged against either.
+reads those four variables and works unchanged against either. For the
+dashboard's Temporal UI links it also injects `TEMPORAL_UI_URL` (the UI base) and
+`TEMPORAL_UI_NAMESPACE`; the project sets only `TEMPORAL_UI_SECURITY_NAMESPACE`,
+the one namespace the gateway cannot learn (`common/temporal_ui.py`).
 
 **The Security team's isolation is structural.** `security-worker` is bound to a
 second Temporal Cloud namespace, so it receives that namespace's credential and
@@ -1054,7 +1057,27 @@ Set via environment in `docker-compose.yml`.
 - `GATEWAY_PORT` Gateway HTTP port. Default `8080`.
 - `GATEWAY_MCP_ALLOWED_HOSTS` comma-separated HTTP `Host` values accepted by
   MCP DNS-rebinding protection. Defaults include local clients and the Compose
-  service hostname `gateway:*`.
+  service hostname `gateway:*`. A public hostname that should accept MCP calls
+  through the edge has to be listed explicitly (without a port); the platform
+  does not tell the app its public host.
+- `TEMPORAL_UI_URL` the Temporal Web UI base the dashboard links to:
+  `http://localhost:8233` locally, `https://cloud.temporal.io` on Temporal Cloud,
+  `https://<workspace host>/_temporal` in a demo cloud workspace. Links are
+  `<base>/namespaces/<ns>` and `<base>/namespaces/<ns>/workflows/<id>`. When
+  `TEMPORAL_UI_NAMESPACE` is unset, or the value already contains
+  `/namespaces/`, it is read as a full namespace page instead (the older form). Unset entirely, it is the local dev server, or Temporal Cloud
+  when `TEMPORAL_API_KEY` or `TEMPORAL_TLS` is set.
+- `TEMPORAL_UI_NAMESPACE` the Waypoint namespace as the UI names it
+  (`<name>.<account>` on Cloud). Falls back to `TEMPORAL_NAMESPACE`, then
+  `waypoint`.
+- `TEMPORAL_UI_SECURITY_NAMESPACE` the Security team's namespace, for the
+  dashboard's second Temporal UI link and the scan's deep link. The gateway holds
+  no credential for it, so it has to be told. Give the name without an account
+  suffix: it takes the suffix of the Waypoint namespace, because both live in one
+  account or on one dev server, so one value is right on Cloud and in a workspace.
+  A name containing `.` is used as given. Default `security`.
+- `TEMPORAL_UI_SECURITY_URL` the Security namespace's full page, verbatim. The
+  older setting, still honored, and it overrides the one above.
 - `GATEWAY_MCP_ALLOWED_ORIGINS` comma-separated browser origins accepted by MCP
   DNS-rebinding protection. Defaults include local browser origins.
 - `GATEWAY_PRINCIPALS` JSON map of bearer token to requester identity, for

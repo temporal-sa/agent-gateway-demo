@@ -1,14 +1,32 @@
-# Version floors. These are minimums known to carry the APIs this demo uses
+# Version floors are minimums known to carry the APIs this demo uses
 # (update-with-start in temporalio, streamable-http transport in mcp). Newer
-# releases are fine.
-temporalio>=1.30.0
-mcp>=1.12.0
+# minor releases are fine; the next major of a library this code calls directly
+# is not, because every image build resolves fresh.
+#
+# mcp is capped below 2 because 2.0 removed the API the gateway is built on:
+# mcp.server.fastmcp.FastMCP became mcp.server.mcpserver.MCPServer, and the
+# client's streamablehttp_client was renamed. An unbounded `mcp>=1.12.0` let a
+# rebuild pick up 2.x and the gateway crash-looped on import. Moving to 2.x is a
+# migration (https://py.sdk.modelcontextprotocol.io/v2/migration/), not a bump.
+# google-adk[mcp] accepts both majors, so this cap is what decides.
+#
+# temporalio is capped below 1.35, not just below 2. 1.35.0 moved the Google ADK
+# integration out of the SDK into a separate temporalio-google-adk package and
+# left temporalio.contrib.google_adk_agents as a shim that imports it, so with
+# 1.35 and nothing else the worker and adk-web fail on import. The way forward
+# is `temporalio[google-adk]>=1.35` (the shim then works and the tests pass), but
+# that package is at 0.0.1; lift this cap deliberately, not by a rebuild.
+#
+# starlette is capped at its next major for the same reason as mcp: the gateway's
+# routes are written against 1.x (google-adk caps it there too).
+temporalio>=1.30.0,<1.35
+mcp>=1.12.0,<2
 # 2.6.0 is the floor because `adk web --url_prefix` has to exist: the hosted
 # deployment serves the dev UI under /adk behind a stripping proxy, and without
 # the flag the Angular app calls the API at the root and 404s. Verify with
 #   adk web --help | grep url_prefix
 google-adk[mcp]>=2.6.0,<3.0.0
 requests>=2.31.0
-starlette>=0.37.0
+starlette>=0.37.0,<2
 uvicorn>=0.30.0
 python-multipart>=0.0.9
