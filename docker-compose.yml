@@ -196,16 +196,18 @@ services:
       # just the address inside it; anything absent has no team and therefore
       # cannot approve a team-restricted Operation.
       GATEWAY_PRINCIPAL_TEAMS: '{"noah.proovle@quickmeals.com":"waypoint","abe.roover@quickmeals.com":"security"}'
-      # Where a workflow id on the dashboard links to. Namespace bases: the page
-      # appends /workflows/<id>, which is the same path on the OSS Web UI and on
-      # Temporal Cloud. Two of them because there are two namespaces, and the
-      # gateway holds no credential for the Security team's -- so it cannot name
-      # that one for itself and has to be told.
+      # Where a workflow id on the dashboard links to: the UI base plus a
+      # namespace, as the demo cloud platform injects them, and the paths are
+      # <base>/namespaces/<ns>[/workflows/<id>] on the OSS Web UI and on Temporal
+      # Cloud alike (common/temporal_ui.py). The Security team's namespace is
+      # named separately because the gateway holds no credential for it -- so it
+      # cannot learn that one for itself and has to be told.
       #
       # These match the code defaults exactly; they are stated anyway so the
       # local and hosted deployments are symmetric and neither reads as magic.
-      TEMPORAL_UI_URL: "http://localhost:8233/namespaces/waypoint"
-      TEMPORAL_UI_SECURITY_URL: "http://localhost:8233/namespaces/security"
+      TEMPORAL_UI_URL: "http://localhost:8233"
+      TEMPORAL_UI_NAMESPACE: "waypoint"
+      TEMPORAL_UI_SECURITY_NAMESPACE: "security"
       GATEWAY_DEBUG: "1"
     ports:
       - "127.0.0.1:8080:8080"

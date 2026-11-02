@@ -49,7 +49,7 @@ from common.models import (
     WorkflowLedgerResponse,
     WorkflowStatusResponse,
 )
-from common import temporal_client
+from common import temporal_client, temporal_ui
 from common.semver import normalize_bump
 from workflows.autonomous_agent import AutonomousAgentWorkflow
 from workflows.chain import AgenticChainWorkflow
@@ -58,27 +58,27 @@ TASK_QUEUE = os.getenv("TASK_QUEUE", "agentic-gateway")
 APPROVAL_TIMEOUT_SECONDS = int(os.getenv("APPROVAL_TIMEOUT_SECONDS", "300"))
 GATEWAY_HOST = os.getenv("GATEWAY_HOST", "0.0.0.0")
 GATEWAY_PORT = int(os.getenv("GATEWAY_PORT", "8080"))
-# Where a workflow id on the dashboard links to. Both are namespace *bases*: the
+# Where a workflow id on the dashboard links to. Both are namespace *pages*: the
 # page appends /workflows/<id>, which is the path on the OSS Web UI and on
 # Temporal Cloud alike, so one value covers both deployments.
 #
 # There are two because there are two namespaces, and the gateway cannot work the
 # second one out for itself. It holds no credential for the Security team's
 # namespace -- which is the isolation CASE-2b is about -- so the security scan's
-# deep link has to be handed to it rather than derived. The defaults are the local
-# dev server; the demo cloud platform sets both to Cloud namespace URLs.
-TEMPORAL_UI_URL = os.getenv(
-    "TEMPORAL_UI_URL", "http://localhost:8233/namespaces/waypoint"
-).rstrip("/")
+# namespace has to be named to it (TEMPORAL_UI_SECURITY_NAMESPACE) rather than
+# discovered. common/temporal_ui.py builds both from the environment: the UI base
+# and namespace the platform injects, the v1-style full URLs, or the local dev
+# server when nothing is set.
+TEMPORAL_UI_URL = temporal_ui.namespace_url(default_namespace=WAYPOINT_NAMESPACE)
 # The other two demo surfaces, linked from the dashboard's top bar so a
 # presenter never types a URL on stage. Relative by default because the edge
 # serves all three on one hostname; overridable because a developer running the
 # gateway directly on :8080 has no edge in front of it and needs absolute URLs.
 GATEWAY_IDE_URL = os.getenv("GATEWAY_IDE_URL", "/ide/")
 GATEWAY_ADK_URL = os.getenv("GATEWAY_ADK_URL", "/adk/")
-TEMPORAL_UI_SECURITY_URL = os.getenv(
-    "TEMPORAL_UI_SECURITY_URL", "http://localhost:8233/namespaces/security"
-).rstrip("/")
+TEMPORAL_UI_SECURITY_URL = temporal_ui.security_namespace_url(
+    default_namespace=WAYPOINT_NAMESPACE
+)
 # The approver session cookie is only sent over HTTPS when this is on. False is
 # right for http://localhost and wrong for a public host, so it is a setting
 # rather than a constant.
@@ -2776,7 +2776,8 @@ var FLEET = (function () {
   // to be `location.hostname + ':8233'`, which only works when the Web UI is a
   // dev server sitting on the same machine. On Temporal Cloud there is no :8233,
   // and the two namespaces have provisioned names this page has no way to guess.
-  // Each value is a namespace base; the id is appended below.
+  // Each value is a namespace page (common/temporal_ui.py); the id is appended
+  // below exactly as temporal_ui.workflow_page does it.
   var TEMPORAL_UI = window.TEMPORAL_UI || {};
   var pipeline, rail, statusEl, serviceEl;
   var protectedEnvs = {};
@@ -3137,7 +3138,7 @@ var FLEET = (function () {
         link.textContent = wfid;
         link.setAttribute('title', wfid);
         // The id is the fact; the link is a convenience. If the server did not
-        // hand us a namespace base, show the id as plain text rather than a dead
+        // hand us a namespace page, show the id as plain text rather than a dead
         // link -- a workflow id you can copy is still worth more than nothing.
         if (TEMPORAL_UI.security) {
           link.setAttribute('href', TEMPORAL_UI.security + '/workflows/' +
@@ -3781,7 +3782,7 @@ def _render_scan_mode_switch(mandate_on: bool, scan_mode: str) -> str:
 
 
 def _temporal_ui_script() -> str:
-    """The two Temporal UI namespace bases, as a JSON literal for the page.
+    """The two Temporal UI namespace pages, as a JSON literal for the page.
 
     json.dumps escapes forward slashes nowhere and quotes nothing dangerous on its
     own, so the one sequence that could close the surrounding <script> element is
