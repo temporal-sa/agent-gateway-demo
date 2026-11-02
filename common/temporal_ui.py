@@ -11,7 +11,9 @@ a namespace lives.
                            namespace page (`<base>/namespaces/<ns>`), which is
                            what the v1 platform and older deployments set; that
                            form is recognised by TEMPORAL_UI_NAMESPACE being
-                           unset.
+                           unset, or by the URL already containing
+                           `/namespaces/` (a project that still sets the full
+                           page while the platform injects the namespace).
   TEMPORAL_UI_NAMESPACE    the namespace this process's links open, as the UI
                            names it: `<name>.<account>` on Cloud, the bare name
                            on a dev server. Injected by the platform.
@@ -81,12 +83,20 @@ def workflow_page(namespace_url: str, workflow_id: str) -> str:
     return namespace_url.rstrip("/") + "/workflows/" + quote(workflow_id, safe="")
 
 
+def _is_namespace_page(env: Mapping[str, str]) -> bool:
+    """Whether TEMPORAL_UI_URL is the v1 form, a full namespace page."""
+    url = _get(env, "TEMPORAL_UI_URL")
+    if not url:
+        return False
+    return not _get(env, "TEMPORAL_UI_NAMESPACE") or _NAMESPACES_SEGMENT in url
+
+
 def _ui_base(env: Mapping[str, str]) -> str:
     """The UI base, whichever form TEMPORAL_UI_URL arrived in."""
     url = _get(env, "TEMPORAL_UI_URL").rstrip("/")
     if not url:
         return _fallback_base(env)
-    if _get(env, "TEMPORAL_UI_NAMESPACE"):
+    if not _is_namespace_page(env):
         return url
     # v1 form: a namespace page. Its base is everything before /namespaces/.
     head, sep, _ = url.rpartition(_NAMESPACES_SEGMENT)
@@ -107,13 +117,10 @@ def namespace_url(
     """This process's own namespace page."""
     env = os.environ if env is None else env
     url = _get(env, "TEMPORAL_UI_URL").rstrip("/")
-    ns = _get(env, "TEMPORAL_UI_NAMESPACE")
-    if url and ns:
-        return namespace_page(url, ns)
-    if url:
+    if url and _is_namespace_page(env):
         # v1: already the namespace page.
         return url
-    return namespace_page(_fallback_base(env), _primary_namespace(env, default_namespace))
+    return namespace_page(_ui_base(env), _primary_namespace(env, default_namespace))
 
 
 def qualify_like(name: str, reference: str) -> str:
@@ -141,7 +148,7 @@ def security_namespace_url(
         return explicit
     name = _get(env, "TEMPORAL_UI_SECURITY_NAMESPACE") or default_security_namespace
     primary = _primary_namespace(env, default_namespace)
-    if not _get(env, "TEMPORAL_UI_NAMESPACE"):
+    if _is_namespace_page(env):
         # v1 form: the primary namespace is the last segment of the page URL.
         _, sep, tail = _get(env, "TEMPORAL_UI_URL").rstrip("/").rpartition(
             _NAMESPACES_SEGMENT

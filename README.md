@@ -1064,8 +1064,8 @@ Set via environment in `docker-compose.yml`.
   `http://localhost:8233` locally, `https://cloud.temporal.io` on Temporal Cloud,
   `https://<workspace host>/_temporal` in a demo cloud workspace. Links are
   `<base>/namespaces/<ns>` and `<base>/namespaces/<ns>/workflows/<id>`. When
-  `TEMPORAL_UI_NAMESPACE` is unset it is read as a full namespace page instead
-  (the older form). Unset entirely, it is the local dev server, or Temporal Cloud
+  `TEMPORAL_UI_NAMESPACE` is unset, or the value already contains
+  `/namespaces/`, it is read as a full namespace page instead (the older form). Unset entirely, it is the local dev server, or Temporal Cloud
   when `TEMPORAL_API_KEY` or `TEMPORAL_TLS` is set.
 - `TEMPORAL_UI_NAMESPACE` the Waypoint namespace as the UI names it
   (`<name>.<account>` on Cloud). Falls back to `TEMPORAL_NAMESPACE`, then

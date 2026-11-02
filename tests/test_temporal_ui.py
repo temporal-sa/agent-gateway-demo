@@ -38,6 +38,15 @@ CLOUD_SECURITY_BARE = "tmprl-dem-cld-fk-agent-gateway-security"
             {"TEMPORAL_UI_URL": f"https://cloud.temporal.io/namespaces/{CLOUD_NS}/"},
             f"https://cloud.temporal.io/namespaces/{CLOUD_NS}",
         ),
+        # A project still setting the full page while the platform injects the
+        # namespace: the page wins, rather than doubling /namespaces/.
+        (
+            {
+                "TEMPORAL_UI_URL": f"https://cloud.temporal.io/namespaces/{CLOUD_NS}",
+                "TEMPORAL_UI_NAMESPACE": CLOUD_NS,
+            },
+            f"https://cloud.temporal.io/namespaces/{CLOUD_NS}",
+        ),
         # Namespace without a base: the fallback base.
         ({"TEMPORAL_UI_NAMESPACE": "ns"}, "http://localhost:8233/namespaces/ns"),
         # The namespace is one escaped path segment.
@@ -106,6 +115,15 @@ def test_namespace_url(env: dict[str, str], expected: str) -> None:
         (
             {
                 "TEMPORAL_UI_URL": f"https://cloud.temporal.io/namespaces/{CLOUD_NS}",
+                "TEMPORAL_UI_SECURITY_NAMESPACE": CLOUD_SECURITY_BARE,
+            },
+            f"https://cloud.temporal.io/namespaces/{CLOUD_SECURITY_BARE}.sdvdw",
+        ),
+        # Full primary page plus injected namespace plus the v2 security name.
+        (
+            {
+                "TEMPORAL_UI_URL": f"https://cloud.temporal.io/namespaces/{CLOUD_NS}",
+                "TEMPORAL_UI_NAMESPACE": CLOUD_NS,
                 "TEMPORAL_UI_SECURITY_NAMESPACE": CLOUD_SECURITY_BARE,
             },
             f"https://cloud.temporal.io/namespaces/{CLOUD_SECURITY_BARE}.sdvdw",
